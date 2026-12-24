@@ -19,6 +19,7 @@ import { copyText } from '@/lib/client/clipboard'
 import { DayNote } from '@/components/DayNote'
 import { WhatsNew } from '@/components/WhatsNew'
 import { UpdateCard } from '@/components/UpdateCard'
+import { RestockCard } from '@/components/RestockCard'
 import { mondayOf, weekBalance } from '@/lib/weekBalance'
 import { FastingCard } from '@/components/FastingCard'
 import { GettingStarted } from '@/components/GettingStarted'
@@ -267,6 +268,7 @@ export default function TodayPage() {
 
         {date === today && <GettingStarted />}
         {date === today && <UpdateCard />}
+        {date === today && <RestockCard items={stack.data?.items} />}
         {date === today && <WhatsNew />}
       </>
     ),

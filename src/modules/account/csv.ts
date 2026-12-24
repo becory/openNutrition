@@ -2,11 +2,11 @@
 // columns in canonical units, empty cell = unknown (never 0).
 import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db'
-import { bodyMeasurements, bodyWeights, dayNotes, diaryEntries, supplementIntakes } from '@/db/schema'
+import { bodyMeasurements, bodyWeights, dayNotes, diaryEntries, supplementIntakes, supplements, supplementStockEvents, userSupplements } from '@/db/schema'
 import { NUTRIENT_BY_CODE, NUTRIENT_CODES, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import type { User } from '@/server/session'
 
-export const CSV_KINDS = ['diary', 'weights', 'intakes', 'measurements', 'notes'] as const
+export const CSV_KINDS = ['diary', 'weights', 'intakes', 'stock', 'measurements', 'notes'] as const
 export type CsvKind = (typeof CSV_KINDS)[number]
 
 type Cell = string | number | boolean | null | undefined
@@ -43,6 +43,19 @@ export async function exportCsv(db: Db, user: User, kind: CsvKind): Promise<stri
   if (kind === 'notes') {
     const rows = await db.select().from(dayNotes).where(eq(dayNotes.userId, uid)).orderBy(asc(dayNotes.date))
     return toCsv([['date', 'note'], ...rows.map((r) => [r.date, r.text])])
+  }
+  if (kind === 'stock') {
+    const rows = await db
+      .select({ e: supplementStockEvents, name: supplements.name })
+      .from(supplementStockEvents)
+      .innerJoin(userSupplements, eq(userSupplements.id, supplementStockEvents.userSupplementId))
+      .leftJoin(supplements, eq(supplements.id, supplementStockEvents.supplementId))
+      .where(eq(userSupplements.userId, uid))
+      .orderBy(asc(supplementStockEvents.at), asc(supplementStockEvents.seq))
+    return toCsv([
+      ['at', 'supplement', 'event', 'left', 'unit', 'pack_size', 'packs'],
+      ...rows.map(({ e, name }) => [e.at.toISOString(), name, e.kind, e.stockAmount, e.unit, e.containerAmount, e.containers]),
+    ])
   }
   if (kind === 'intakes') {
     const rows = await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(asc(supplementIntakes.date), asc(supplementIntakes.takenAt))

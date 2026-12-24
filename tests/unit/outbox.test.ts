@@ -66,6 +66,13 @@ describe('offline outbox', () => {
     expect(v.items[0].today.doses.map((d) => d.taken)).toEqual([true, false])
   })
 
+  it('a queued dose keeps the moment it was taken, so a restock before the sync comes after it', () => {
+    const at = Date.parse('2026-05-01T08:00:00Z')
+    enqueue(op({ path: '/api/v1/intakes', at, body: { supplementId: 's1' } }))
+    enqueue(op({ path: '/api/v1/intakes', at, body: { supplementId: 's1', takenAt: '2026-04-30T08:00:00.000Z' } }))
+    expect(pendingOps().map((o) => (o.body as { takenAt: string }).takenAt)).toEqual(['2026-05-01T08:00:00.000Z', '2026-04-30T08:00:00.000Z'])
+  })
+
   it('a drink queued as servings or dl already counts toward the water goal', () => {
     const can = { name: 'Mineral', basisUnit: 'serving', nutrients: {}, servings: [{ id: 'c', label: 'can', quantity: 330, unit: 'ml' }], defaultServingId: 'c' }
     expect(entryPreview({ date: '2026-05-01', mealSlot: 'drinks', amount: 2, unit: 'serving', snapshot: can })).toMatchObject({ ml: 660 })

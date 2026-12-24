@@ -3,6 +3,13 @@
 Newest first. Each release is a `## vX.Y.Z (YYYY-MM-DD)` section, and the release notes on GitHub are
 that section. Written for the people using the app: what changed for them, short.
 
+## Unreleased
+
+**New**
+- Supplements know when they run out: enter what is left (grams, ml or pieces) and the stack shows how much there is and for how many days. "Bought" adds a new pack, planned doses can be deducted by themselves, and a shop link sits right there. Switching to another brand keeps the plan and the reminders.
+- Today says when a supplement is about to run out, with its shop page one tap away, there and in the supplements list.
+- Remind me to buy (Settings, Notifications): a nudge before a supplement runs out, in time for the delivery. Off until you switch it on.
+
 ## v0.3.3 (2026-12-13)
 
 Mostly fixes from your reports, better starting targets after a long review from a lifter in Discord, and a few of your ideas. Thank you!

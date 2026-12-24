@@ -150,6 +150,8 @@ function localDate() {
 }
 
 async function openApp(url) {
+  // a shop page gets a window of its own; the app stays where it is
+  if (/^https?:\/\//.test(url) && new URL(url).origin !== self.location.origin) return self.clients.openWindow(url)
   const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
   for (const c of list) {
     try {

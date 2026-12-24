@@ -14,6 +14,7 @@ import type { User } from '@/lib/client/types'
 import { browserLocale } from '@/i18n/locales'
 import { applyAccent } from '@/lib/accent'
 import { hideBoot } from '@/lib/client/boot'
+import { onRestockTap } from '@/lib/client/nativeReminders'
 
 interface AppCtx {
   user: User
@@ -101,6 +102,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(LAST_LOCALE, user.locale)
     } catch {}
   }, [user])
+
+  // the phone apps hand a shop page to the browser, and stay on the page they show
+  useEffect(() => onRestockTap((url) => (url.startsWith('/') ? router.push(url) : (window.location.href = url))), [router])
 
   // the screens wait for the person's language (one small chunk, usually already on its way)
   // (after a switch in Settings the old language stays on screen until the new one is there)

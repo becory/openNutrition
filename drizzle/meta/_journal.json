@@ -155,6 +155,13 @@
       "when": 1796712708367,
       "tag": "0021_search_text_han_ext",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1798135564888,
+      "tag": "0022_supplement_stock",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@
 import { sql } from 'drizzle-orm'
 import {
   type AnyPgColumn,
+  bigint,
   boolean,
   date,
   index,
@@ -52,6 +53,8 @@ export interface UserSettings {
   waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
   /** a push when a scheduled supplement dose is due and not taken yet */
   supplementReminders?: boolean
+  /** a nudge to buy a supplement before it runs out */
+  restockReminders?: boolean
   /** more food on training days, less on rest days, same weekly total */
   dayTargets?: import('@/lib/dayTargets').DayTargetsConf
   /** single days swapped by hand to training or rest, over the schedule (#91) */
@@ -589,9 +592,52 @@ export const userSupplements = pgTable(
     countsTowardTotals: boolean('counts_toward_totals').notNull().default(true),
     notes: text('notes'),
     active: boolean('active').notNull().default(true),
+    /** a planned dose counts as taken once its time has passed, logged or not */
+    stockAutoDeduct: boolean('stock_auto_deduct').notNull().default(false),
+    /** days between ordering and having it */
+    restockLeadDays: integer('restock_lead_days').notNull().default(7),
+    /** where this person buys it (http or https) */
+    buyUrl: text('buy_url'),
+    restockNotifiedAt: ts('restock_notified_at'),
     createdAt: createdAt(),
   },
   (t) => [uniqueIndex('user_supplements_uq').on(t.userId, t.supplementId)],
+)
+
+/**
+ * What was left of a stack item at a moment. Rows are only ever added: the newest one is where the
+ * calculation starts (modules/supplements/stock.ts), the older ones are history.
+ *  count: counted by the person · restock: bought · switch: another product took its place ·
+ *  carry: written before a plan change, so the past is not recalculated · stop: no longer tracked
+ */
+export const supplementStockEvents = pgTable(
+  'supplement_stock_events',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    /** order of events written at the same instant */
+    seq: bigint('seq', { mode: 'number' }).generatedAlwaysAsIdentity(),
+    userSupplementId: uuid('user_supplement_id').notNull().references(() => userSupplements.id, { onDelete: 'cascade' }),
+    /** the product at that time: after a switch the history still says which pack it was */
+    supplementId: uuid('supplement_id').references(() => supplements.id, { onDelete: 'set null' }),
+    kind: text('kind', { enum: ['count', 'restock', 'switch', 'carry', 'stop'] }).notNull(),
+    /** what is left after the event; null for stop */
+    stockAmount: real('stock_amount'),
+    unit: text('unit', { enum: ['g', 'ml', 'count', 'serving'] }),
+    /** restock only: what one pack holds, and how many were bought */
+    containerAmount: real('container_amount'),
+    containers: real('containers'),
+    /**
+     * For an event that only carries the amount on (restock, carry): the count it goes back to with the
+     * packs bought since, and when that was. What was logged after it is still taken out one by one, so
+     * an intake deleted, changed or synced late stays right. Null: the event is a count itself.
+     */
+    baseAmount: real('base_amount'),
+    baseAt: ts('base_at'),
+    /** planned doses since then ("2026-05-04 08:00") that were deducted by themselves, and how much each took */
+    autoSlots: jsonb('auto_slots').$type<Record<string, number>>().notNull().default({}),
+    at: ts('at').notNull().defaultNow(),
+  },
+  (t) => [index('stock_events_item_idx').on(t.userSupplementId, t.at.desc(), t.seq.desc())],
 )
 
 export interface SupplementSnapshot {

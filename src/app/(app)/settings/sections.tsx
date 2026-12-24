@@ -978,6 +978,7 @@ const EXPORTS: { path: string; title: MessageKey; tint: string }[] = [
   { path: '/api/v1/me/export?format=csv&kind=diary', title: 'settings.exportCsvDiary', tint: 'var(--green)' },
   { path: '/api/v1/me/export?format=csv&kind=weights', title: 'settings.exportCsvWeights', tint: 'var(--green)' },
   { path: '/api/v1/me/export?format=csv&kind=intakes', title: 'settings.exportCsvIntakes', tint: 'var(--green)' },
+  { path: '/api/v1/me/export?format=csv&kind=stock', title: 'settings.exportCsvStock', tint: 'var(--green)' },
   { path: '/api/v1/me/export?format=csv&kind=measurements', title: 'settings.exportCsvMeasurements', tint: 'var(--green)' },
   { path: '/api/v1/me/export?format=csv&kind=notes', title: 'settings.exportCsvNotes', tint: 'var(--green)' },
 ]

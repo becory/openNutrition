@@ -7,13 +7,15 @@ import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import webpush from 'web-push'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { appConfig, bodyWeights, diaryEntries, idempotencyKeys, pushSubscriptions, users, type UserSettings } from '@/db/schema'
+import { appConfig, bodyWeights, diaryEntries, idempotencyKeys, pushSubscriptions, userSupplements, users, type UserSettings } from '@/db/schema'
 import { translator } from '@/i18n/all'
+import { isTimeZone, localNow, zoneOf } from '@/lib/localTime'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
 import { listStack } from '../supplements/service'
+import { restockListText, restockText } from '../supplements/stock'
 import { intlLocale } from '@/i18n/locales'
 
 let keys: { publicKey: string; privateKey: string } | null = null
@@ -115,30 +117,7 @@ export async function sendTo(db: Db, userId: string, msg: PushMessage, opts: { f
   return sent
 }
 
-export function isTimeZone(tz: string): boolean {
-  try {
-    new Intl.DateTimeFormat('en', { timeZone: tz })
-    return true
-  } catch {
-    return false
-  }
-}
-
-/**
- * Local date and minutes after midnight in a time zone. With a day start (settings.dayStartHour) the
- * date is the person's day: before that hour it is still the day before, the clock stays the clock.
- */
-export function localNow(now: Date, tz: string, dayStartHour = 0): { date: string; minutes: number } {
-  const fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
-  const read = (at: Date) => {
-    const parts = fmt.formatToParts(at)
-    const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '0'
-    return { date: `${get('year')}-${get('month')}-${get('day')}`, minutes: Number(get('hour')) * 60 + Number(get('minute')) }
-  }
-  const clock = read(now)
-  const h = dayStartHour > 0 && dayStartHour <= 6 ? Math.floor(dayStartHour) : 0
-  return h ? { date: read(new Date(now.getTime() - h * 3_600_000)).date, minutes: clock.minutes } : clock
-}
+export { isTimeZone, localNow }
 
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
 
@@ -260,9 +239,54 @@ export async function supplementTick(db: Db, now = new Date()): Promise<number> 
   return sent
 }
 
+/** a second nudge about the same supplement comes after this long at the earliest */
+const RESTOCK_REPEAT_MS = 3 * 86_400_000
+
+/**
+ * "Time to buy" for supplements that run out before a new pack could arrive. Between 10:00 and 20:00
+ * local time, everything that is due in one push, and each supplement at most every three days.
+ */
+export async function restockTick(db: Db, now = new Date()): Promise<number> {
+  const rows = await db.select().from(users).where(sql`(${users.settings} ->> 'restockReminders')::boolean is true`)
+  let sent = 0
+  for (const u of rows) {
+    const local = localNow(now, zoneOf(u.settings), u.settings.dayStartHour)
+    if (local.minutes < 10 * 60 || local.minutes >= 20 * 60) continue
+    // nothing is claimed during quiet hours, so the reminder still goes out later the same day
+    if (quietNow(u.settings, now)) continue
+    const due = (await listStack(db, u, local.date, { stockAt: now })).filter((i) => i.stock?.dueToBuy && (!i.restockNotifiedAt || now.getTime() - i.restockNotifiedAt.getTime() > RESTOCK_REPEAT_MS))
+    if (!due.length) continue
+    const claimed = await db
+      .insert(idempotencyKeys)
+      .values(due.map((i) => ({ userId: u.id, key: `push:restock:${i.id}:${local.date}`, status: 200, response: null })))
+      .onConflictDoNothing()
+      .returning({ key: idempotencyKeys.key })
+    const mine = due.filter((i) => claimed.some((c) => c.key === `push:restock:${i.id}:${local.date}`))
+    if (!mine.length) continue
+    const t = translator(u.locale)
+    const one = mine.length === 1 ? mine[0] : null
+    const n = await sendTo(db, u.id, {
+      title: t('push.restock.title'),
+      body: one ? restockText(t, u.locale, one.supplement.name, one.stock!) : restockListText(u.locale, mine.map((i) => ({ name: i.supplement.name, stock: i.stock! }))),
+      // one that comes due later the same day is shown as well, and does not replace this one
+      tag: `restock-${local.date}-${local.minutes}`,
+      url: one?.buyUrl ?? '/supplements',
+    }, { now })
+    if (!n) {
+      // no device yet, or the push service was down: the next look tries again
+      await db.delete(idempotencyKeys).where(and(eq(idempotencyKeys.userId, u.id), inArray(idempotencyKeys.key, mine.map((i) => `push:restock:${i.id}:${local.date}`))))
+      continue
+    }
+    await db.update(userSupplements).set({ restockNotifiedAt: now }).where(inArray(userSupplements.id, mine.map((i) => i.id)))
+    sent++
+  }
+  return sent
+}
+
 export async function sendTest(db: Db, user: User) {
   const t = translator(user.locale)
-  const n = await sendTo(db, user.id, { title: t('push.test.title'), body: t('push.test.body'), tag: 'test', url: '/settings/notifications' }, { force: true })
+  // a tag of its own each time: macOS updates a notification it still holds without showing it again
+  const n = await sendTo(db, user.id, { title: t('push.test.title'), body: t('push.test.body'), tag: `test-${Date.now()}`, url: '/settings/notifications' }, { force: true })
   if (!n) throw new HttpError(404, 'no_device', 'No device is set up for notifications')
   return n
 }

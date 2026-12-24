@@ -30,6 +30,7 @@ import {
   savedMeals,
   sessions,
   supplementIngredients,
+  supplementStockEvents,
   supplementIntakes,
   supplements,
   userSupplements,
@@ -185,6 +186,7 @@ export const updateMeSchema = z.object({
         })
         .optional(),
       supplementReminders: z.boolean().optional(),
+      restockReminders: z.boolean().optional(),
       weeklySummary: z.boolean().optional(),
       gettingStartedDone: z.boolean().optional(),
       logReminder: z.object({ enabled: z.boolean(), time: z.string().regex(/^\d{2}:\d{2}$/) }).optional(),
@@ -378,6 +380,7 @@ export async function exportUserData(db: Db, user: User) {
     contributedFoods: await db.select().from(foods).where(eq(foods.createdBy, uid)),
     supplements: mySupps.map((s) => ({ ...s, ingredients: suppIngr.filter((i) => i.supplementId === s.id) })),
     supplementStack: await db.select().from(userSupplements).where(eq(userSupplements.userId, uid)),
+    supplementStockEvents: (await db.select({ event: supplementStockEvents }).from(supplementStockEvents).innerJoin(userSupplements, eq(userSupplements.id, supplementStockEvents.userSupplementId)).where(eq(userSupplements.userId, uid)).orderBy(supplementStockEvents.at, supplementStockEvents.seq)).map((r) => r.event),
     supplementIntakes: await db.select().from(supplementIntakes).where(eq(supplementIntakes.userId, uid)).orderBy(supplementIntakes.date),
     bodyWeights: await db.select().from(bodyWeights).where(eq(bodyWeights.userId, uid)).orderBy(bodyWeights.date),
     dayNotes: await db.select().from(dayNotes).where(eq(dayNotes.userId, uid)).orderBy(dayNotes.date),

@@ -20,6 +20,7 @@ import { MAX_MORE, MAX_TILES, OVERVIEW_TILES, cleanOverview, isDefaultOverview, 
 import { NUTRIENTS, type NutrientCode, type NutrientGroup } from '@/lib/nutrients/registry'
 import { nutrientIcon } from '@/lib/client/icons'
 import { userRings } from '@/lib/client/rings'
+import { useRestockReminder } from '@/components/useRestockReminder'
 import { SettingsLink } from './sections'
 import { usePatchMe } from './usePatchMe'
 import { STATS_CARDS, isDefaultStats, moveStatsCard, statsHidden, statsOrder, statsVisible, type StatsCard } from '@/lib/statsLayout'
@@ -385,7 +386,7 @@ type Settings = User['settings']
 
 /** How many of the reminders with a switch are on (the row on the settings root says so). */
 export function remindersOn(s: Settings): number {
-  return [s.waterReminders?.enabled, s.supplementReminders, s.logReminder?.enabled, s.weighInReminder?.enabled, s.proteinNudge?.enabled, s.weeklySummary].filter(Boolean).length
+  return [s.waterReminders?.enabled, s.supplementReminders, s.restockReminders, s.logReminder?.enabled, s.weighInReminder?.enabled, s.proteinNudge?.enabled, s.weeklySummary].filter(Boolean).length
 }
 
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
@@ -434,6 +435,7 @@ export function NotificationsPage() {
   const s = user.settings
   const native = useHasPlugin('LocalNotifications')
   const [state, recheck] = usePushState(native)
+  const restock = useRestockReminder()
   const push = useApi<{ publicKey: string; devices: number }>('/api/v1/push')
   const targets = useApi<{ current: Targets | null; base?: Targets | null }>('/api/v1/me/targets')
   const [busy, setBusy] = useState(false)
@@ -560,6 +562,11 @@ export function NotificationsPage() {
           <span className="lrow-i" style={{ '--tint': 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
           <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('supp.remindHint')}</span></span>
           <Switch checked={!!s.supplementReminders} onChange={(v) => void supplements(v)} label={t('supp.remind')} disabled={busy} />
+        </div>
+        <div className="lrow">
+          <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="bag" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('supp.restock')}</span><span className="lrow-s">{t('supp.restockHint')}</span></span>
+          <Switch checked={restock.on} onChange={(v) => void restock.set(v).then(recheck)} label={t('supp.restock')} disabled={busy || restock.busy} />
         </div>
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--orange)' } as React.CSSProperties}><Icon name="bell" /></span>
