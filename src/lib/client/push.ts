@@ -14,6 +14,8 @@ export const pushSupported = () => typeof window !== 'undefined' && 'serviceWork
 
 export async function ensurePush(t: T): Promise<void> {
   if (!pushSupported()) throw new Error(t('drinks.push.unsupported'))
+  // `next dev` registers no service worker (RegisterSW): waiting for one would never end
+  if (process.env.NODE_ENV !== 'production' && !(await navigator.serviceWorker.getRegistration())) throw new Error('Push needs a production build: npm run build, then npm start')
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error(t('drinks.push.denied'))
   const reg = await navigator.serviceWorker.ready

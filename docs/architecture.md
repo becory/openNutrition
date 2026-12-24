@@ -82,6 +82,13 @@ nutrient is counted once (declared beats calculated). Intakes snapshot the label
 separately and in a combined total; a product logged both as food and as supplement on one day triggers a
 warning, and each stack item can be excluded from totals.
 
+What is left of a supplement is never stored as a running number. `supplement_stock_events` keeps the counts,
+purchases and product changes, and `supplements/stock.ts` starts from the last count, adds the packs bought
+since and subtracts the intakes (and, with automatic deduction, the planned doses) on every read. Anything that
+would change the past part of that calculation (the plan, pausing, the serving size) writes a `carry` event
+first. A purchase or a `carry` keeps the count it goes back to (`base_amount`, `base_at`) and the doses that
+were deducted by themselves, so an intake deleted or synced afterwards still comes out right, up to a month back.
+
 ## Search
 
 `search_text` holds a lowercased, accent-free name + brand (+ synonyms) with a pg_trgm GIN index. Queries match

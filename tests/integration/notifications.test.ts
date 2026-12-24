@@ -101,7 +101,7 @@ describe('send a test notification', () => {
     expect(r.status).toBe(200)
     expect(r.json.sent).toBe(2)
     expect(sent.calls.map((c) => c.endpoint).sort()).toEqual([endpoint('ana-laptop'), endpoint('ana-phone')])
-    expect(sent.calls[0].payload.tag).toBe('test')
+    expect(sent.calls[0].payload.tag).toMatch(/^test-\d+$/)
     expect(sent.calls[0].payload.url).toBe('/settings/notifications')
   })
 

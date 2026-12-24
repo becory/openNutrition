@@ -140,6 +140,8 @@ export function enqueue(op: Op): unknown {
     if (ids[waiting]) op = retarget(op, waiting, ids[waiting])
     else if (!orig) return { queued: true } // its request was refused: nothing left to change
   }
+  // taken now, sent later: a count in between has this dose out of its amount already
+  if (op.method === 'POST' && op.path === '/api/v1/intakes') op = { ...op, body: { takenAt: new Date(op.at).toISOString(), ...(op.body as object) } }
   ops.push(op)
   save()
   return synthetic(op)

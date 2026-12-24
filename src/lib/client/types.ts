@@ -1,4 +1,5 @@
 // Shapes of API responses as the UI uses them.
+import type { Stock, StockUnit } from '@/modules/supplements/stock'
 import type { NutrientCode, NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
 
@@ -35,6 +36,7 @@ export interface User {
     timezone?: string
     waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
     supplementReminders?: boolean
+    restockReminders?: boolean
     weeklySummary?: boolean
     gettingStartedDone?: boolean
     logReminder?: { enabled: boolean; time: string }
@@ -188,6 +190,17 @@ export interface Supplement {
   ingredients: SupplementIngredient[]
 }
 
+export interface StockEvent {
+  id: string
+  kind: 'count' | 'restock' | 'switch' | 'carry' | 'stop'
+  supplementName: string | null
+  stockAmount: number | null
+  unit: StockUnit | null
+  containerAmount: number | null
+  containers: number | null
+  at: string
+}
+
 export interface StackItem {
   id: string
   supplementId: string
@@ -196,8 +209,13 @@ export interface StackItem {
   countsTowardTotals: boolean
   notes: string | null
   active: boolean
+  stockAutoDeduct: boolean
+  restockLeadDays: number
+  buyUrl: string | null
   supplement: Supplement
   today: { doses: { time: string; servings: number; taken: boolean }[]; intakeCount: number }
+  /** null while the stock is not tracked */
+  stock: (Stock & { packAmount: number | null }) | null
 }
 
 export type Targets = Partial<Record<'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'sugars' | 'sodium' | 'water', number>>

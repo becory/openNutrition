@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { callNative, hasPlugin, isNativeApp } from '@/lib/client/native'
 import { dayHealthValues, fingerprint, shouldWriteDay, syncDayToHealth } from '@/lib/client/appleHealth'
-import { isOurReminder, planSupplementReminders, REMINDER_ID_BASE, syncNativeReminders } from '@/lib/client/nativeReminders'
+import { isOurReminder, isRestockReminder, planRestockReminders, planSupplementReminders, REMINDER_ID_BASE, RESTOCK_ID_BASE, syncNativeReminders, syncRestockReminders, type RestockItem } from '@/lib/client/nativeReminders'
 import { fromNativeFormat, scanCancelled } from '@/lib/client/nativeScan'
 
 type Call = { plugin: string; method: string; options?: object }
@@ -135,6 +135,45 @@ describe('dose reminders on the phone', () => {
     app.calls.length = 0
     await syncNativeReminders([item('Creatine', ['08:00'])], 'Supplements', false)
     expect(app.calls.map((c) => c.method)).toEqual(['getPending', 'cancel'])
+  })
+})
+
+describe('restock reminders on the phone', () => {
+  const low = (id: string, runOutDate: string | null, over: Partial<RestockItem> = {}): RestockItem => ({ id, active: true, buyUrl: 'https://shop.test/', restockLeadDays: 7, stock: { runOutDate } as never, supplement: { name: id } as never, ...over })
+  const text = { title: 'Buy', body: (i: RestockItem) => i.supplement.name }
+  const at = (d: number, h = 10) => new Date(2026, 4, d, h)
+  const when = (items: RestockItem[], planned: Parameters<typeof planRestockReminders>[2], now: Date) => planRestockReminders(items, text, planned, now).reminders.map((r) => new Date(r.schedule.at))
+
+  it('at 10:00, delivery time plus three days before it runs out', () => {
+    const { reminders } = planRestockReminders([low('Zinc', '2026-05-31'), low('Paused', '2026-05-31', { active: false }), low('Unknown', null)], text, {}, at(4))
+    expect(reminders).toEqual([{ id: RESTOCK_ID_BASE, title: 'Buy', body: 'Zinc', schedule: { at: at(21).toISOString(), allowWhileIdle: true }, extra: { url: 'https://shop.test/' } }])
+    expect(isRestockReminder(reminders[0].id) && !isOurReminder(reminders[0].id)).toBe(true)
+  })
+  it('the next 10:00 when that is over, then every three days however often the app is opened', () => {
+    const z = [low('Zinc', '2026-05-08')]
+    expect(when(z, {}, at(4, 9))).toEqual([at(4)])
+    const first = planRestockReminders(z, text, {}, at(4, 12))
+    expect(first.planned.Zinc.at).toBe(at(5).getTime())
+    // shown on the 5th: the next is on the 8th, also after opening the app once more in between
+    const second = planRestockReminders(z, text, first.planned, at(5, 12))
+    expect(second.planned.Zinc).toEqual({ at: at(8).getTime(), shown: at(5).getTime() })
+    expect(when(z, second.planned, at(6, 12))).toEqual([at(8)])
+    // bought: the history of reminders starts over
+    expect(planRestockReminders([low('Zinc', '2026-06-30')], text, second.planned, at(6, 12)).planned.Zinc.shown).toBeUndefined()
+  })
+  it('says how much there will be on the day it shows', () => {
+    const says: RestockItem[] = []
+    const zinc = low('Zinc', '2026-06-03', { stock: { unit: 'count', remaining: 30, dailyUse: 1, daysLeft: 30, runOutDate: '2026-06-03' } as never })
+    planRestockReminders([zinc], { title: 'Buy', body: (i) => (says.push(i), '') }, {}, at(4))
+    expect(says[0].stock).toMatchObject({ remaining: 10, daysLeft: 10 })
+  })
+  it('replaces only its own, and leaves the doses their place among the 64', async () => {
+    const doses = Array.from({ length: 63 }, (_, i) => ({ id: REMINDER_ID_BASE + i }))
+    const app = fakeApp(['LocalNotifications'], (c) => (c.method === 'getPending' ? { notifications: [...doses, { id: RESTOCK_ID_BASE }] } : {}))
+    await syncRestockReminders([low('A', '2026-05-31'), low('B', '2026-06-30')], text, true, at(4))
+    expect(app.calls.map((c) => c.method)).toEqual(['getPending', 'cancel', 'schedule'])
+    expect(app.calls[1].options).toEqual({ notifications: [{ id: RESTOCK_ID_BASE }] })
+    expect((app.calls[2].options as { notifications: { body: string }[] }).notifications.map((n) => n.body)).toEqual(['A'])
   })
 })
 
