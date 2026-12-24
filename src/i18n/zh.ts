@@ -575,6 +575,7 @@ const zh: Record<MessageKey, string> = {
   'supp.editIngredients': '编辑成分',
   'supp.switch': '更换产品',
   'supp.switchHint': '计划和提醒保持不变。新的一罐有多少？',
+  'supp.switchOldStock': '旧的那罐剩下的量将不再计算。',
   'supp.inStackAlready': '这个产品已经在你的清单里',
   'supp.restock': '提醒我购买',
   'supp.restockHint': '在已记录库存的补充剂吃完之前提醒。',

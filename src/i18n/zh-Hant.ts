@@ -563,6 +563,7 @@ const zhHant: Record<MessageKey, string> = {
   'supp.editIngredients': '編輯成分',
   'supp.switch': '換品牌',
   'supp.switchHint': '排程和提醒都會保留。新的這罐有多少？',
+  'supp.switchOldStock': '舊的那罐剩下的量將不再計算。',
   'supp.inStackAlready': '這個產品已經在你的清單上',
   'supp.restock': '提醒我購買',
   'supp.restockHint': '在有設定庫存的補充品吃完之前通知你。',

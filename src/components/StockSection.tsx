@@ -253,7 +253,7 @@ export function SwitchSheet({ item, to, onClose, onChanged }: { item: StackItem;
   }
   return (
     <Sheet open onClose={onClose} title={to.name}>
-      <p className="small muted mb-3">{t('supp.switchHint')}</p>
+      <p className="small muted mb-3">{t('supp.switchHint')}{item.stock && <> {t('supp.switchOldStock')}</>}</p>
       <label className="lbl" htmlFor="switch-amount">{t('supp.stock.perPack')} ({unitName(perServing(to).unit, t)})</label>
       <NumberInput id="switch-amount" className="field on2 mb-3" value={amount} onChange={setAmount} placeholder={item.stock ? undefined : t('common.optional')} />
       <button className="btn primary" onClick={() => void save()} disabled={busy || (!!item.stock && amount === null)}>{t('supp.switch')}</button>

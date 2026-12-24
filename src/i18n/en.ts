@@ -572,6 +572,7 @@ const en = {
   'supp.editIngredients': 'Edit ingredients',
   'supp.switch': 'Switch product',
   'supp.switchHint': 'Your plan and reminders stay. How much is in the new pack?',
+  'supp.switchOldStock': 'What is left of the old pack will no longer be counted.',
   'supp.inStackAlready': 'This product is already in your stack',
   'supp.restock': 'Remind me to buy',
   'supp.restockHint': 'Before a supplement with tracked stock runs out.',

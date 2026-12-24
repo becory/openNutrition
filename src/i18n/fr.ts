@@ -573,6 +573,7 @@ const fr: Record<MessageKey, string> = {
   'supp.editIngredients': 'Modifier les ingrédients',
   'supp.switch': 'Changer de produit',
   'supp.switchHint': 'Ton planning et tes rappels restent. Combien contient le nouvel emballage ?',
+  'supp.switchOldStock': 'Ce qui reste de l’ancien emballage ne sera plus compté.',
   'supp.inStackAlready': 'Ce produit est déjà dans ta liste',
   'supp.restock': 'Me rappeler de racheter',
   'supp.restockHint': 'Avant qu\'un complément au stock suivi soit épuisé.',

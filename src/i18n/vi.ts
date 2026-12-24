@@ -568,6 +568,7 @@ const vi: Record<MessageKey, string> = {
   'supp.editIngredients': 'Sửa thành phần',
   'supp.switch': 'Đổi sản phẩm',
   'supp.switchHint': 'Kế hoạch và nhắc nhở được giữ nguyên. Hộp mới có bao nhiêu?',
+  'supp.switchOldStock': 'Phần còn lại của hộp cũ sẽ không được tính nữa.',
   'supp.inStackAlready': 'Sản phẩm này đã có trong danh sách của bạn',
   'supp.restock': 'Nhắc tôi mua thêm',
   'supp.restockHint': 'Trước khi một sản phẩm có theo dõi tồn kho bị hết.',

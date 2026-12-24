@@ -573,6 +573,7 @@ const de: Record<MessageKey, string> = {
   'supp.editIngredients': 'Inhaltsstoffe bearbeiten',
   'supp.switch': 'Produkt wechseln',
   'supp.switchHint': 'Dein Plan und die Erinnerungen bleiben. Wie viel ist in der neuen Packung?',
+  'supp.switchOldStock': 'Der Rest der alten Packung wird nicht mehr mitgezählt.',
   'supp.inStackAlready': 'Dieses Produkt ist schon in deinem Stack',
   'supp.restock': 'Ans Nachkaufen erinnern',
   'supp.restockHint': 'Bevor ein Supplement mit verfolgtem Vorrat ausgeht.',
